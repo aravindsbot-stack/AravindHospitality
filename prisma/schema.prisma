@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Property {
+  id               String          @id @default(uuid())
+  name             String
+  slug             String          @unique
+  description      String
+  shortDescription String
+  type             String          // "Studio Room" or "Serviced Apartment"
+  address          String
+  city             String          @default("Trivandrum")
+  maxGuests        Int
+  bedrooms         Int
+  bathrooms        Int
+  pricePerNight    Float
+  amenities        String          @default("[]") // JSON array
+  status           String          @default("active") // active / inactive
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  images       PropertyImage[]
+  bookings     Booking[]
+  blockedDates BlockedDate[]
+}
+
+model PropertyImage {
+  id         String   @id @default(uuid())
+  propertyId String
+  url        String
+  isPrimary  Boolean  @default(false)
+  order      Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model Booking {
+  id          String   @id @default(uuid())
+  propertyId  String
+  guestName   String
+  guestEmail  String
+  guestPhone  String
+  checkIn     DateTime
+  checkOut    DateTime
+  guests      Int
+  status      String   @default("pending") // pending / confirmed / cancelled
+  totalPrice  Float
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  property     Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  blockedDates BlockedDate[]
+}
+
+model BlockedDate {
+  id         String   @id @default(uuid())
+  propertyId String
+  date       DateTime
+  reason     String   // airbnb_sync / manual / booking
+  bookingId  String?
+  createdAt  DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  booking  Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+}
